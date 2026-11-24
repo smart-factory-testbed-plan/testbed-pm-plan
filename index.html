@@ -1,1 +1,791 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แผนการตรวจสอบและบำรุงรักษาระบบ TESTBED </title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-obsidian: #090b0f;
+      --bg-panel: #11151c;
+      --bg-panel-alt: #161b24;
+      --border-silver: #2d3545;
+      --silver-bright: #e2e8f0;
+      --silver-muted: #94a3b8;
+      --crimson: #dc2626;
+      --crimson-glow: rgba(220, 38, 38, 0.35);
+      --crimson-dark: #7f1d1d;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: radial-gradient(circle at top right, #1b1116 0%, var(--bg-obsidian) 45%);
+      color: var(--silver-bright);
+      min-height: 100vh;
+      padding: 18px 22px;
+    }
+
+    /* Header */
+    .header-card {
+      background: linear-gradient(135deg, #151922 0%, #0d1016 100%);
+      border: 1px solid var(--border-silver);
+      border-left: 5px solid var(--crimson);
+      border-radius: 10px;
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      margin-bottom: 18px;
+    }
+    .badge-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+    .badge-red {
+      background: rgba(220,38,38,0.18);
+      border: 1px solid var(--crimson);
+      color: #fca5a5;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+    .badge-silver {
+      background: rgba(148,163,184,0.12);
+      border: 1px solid var(--border-silver);
+      color: var(--silver-bright);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 4px;
+    }
+    .header-title { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.3px; }
+    .header-title span { color: var(--crimson); }
+    .header-sub { font-size: 0.88rem; color: var(--silver-muted); margin-top: 2px; }
+    .header-sub strong { color: var(--silver-bright); }
+
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-silver);
+      color: var(--silver-bright);
+      font-family: inherit;
+      font-size: 0.82rem;
+      padding: 7px 13px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: var(--silver-bright); background: #1e2532; }
+    .btn-red {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border-color: #ef4444;
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 0 14px var(--crimson-glow);
+    }
+    .btn-red:hover { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+    .btn-active { border-color: var(--amber); color: #fcd34d; background: rgba(245,158,11,0.12); }
+
+    /* TV Mode */
+    body.tv-mode .hide-in-tv { display: none !important; }
+    .tv-exit-btn {
+      display: none;
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 999;
+      opacity: 0.35;
+    }
+    .tv-exit-btn:hover { opacity: 1; }
+    body.tv-mode .tv-exit-btn { display: inline-flex; }
+
+    /* Main Grid */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) { .dashboard-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-silver);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(148,163,184,0.15);
+    }
+    .card-title { font-size: 0.95rem; font-weight: 600; color: var(--silver-bright); }
+    .tag-live {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #fca5a5;
+      border: 1px solid var(--crimson);
+      background: rgba(220,38,38,0.15);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Gauge */
+    .gauge-wrap { position: relative; width: 170px; height: 170px; margin: 10px auto; }
+    .gauge-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .gauge-val { font-size: 2rem; font-weight: 700; color: #fff; }
+    .gauge-lbl { font-size: 0.72rem; color: var(--silver-muted); letter-spacing: 1px; }
+
+    .kpi-mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .kpi-box {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-silver);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .kpi-box .num { font-size: 1.35rem; font-weight: 700; color: #fff; }
+    .kpi-box .num.red { color: #f87171; }
+    .kpi-box .lbl { font-size: 0.72rem; color: var(--silver-muted); }
+
+    /* Station Bars */
+    .station-item { margin-bottom: 12px; }
+    .station-item:last-child { margin-bottom: 0; }
+    .station-top { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 5px; }
+    .progress-track {
+      height: 8px;
+      background: #1e2533;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #991b1b, #ef4444);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    /* Tabs */
+    .tab-bar { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-silver);
+      color: var(--silver-muted);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(220,38,38,0.25), rgba(127,29,29,0.35));
+      border-color: var(--crimson);
+      color: #fff;
+    }
+
+    /* Gantt Table */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-silver); border-radius: 8px; }
+    table.gantt { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 980px; }
+    table.gantt th {
+      background: #181e29;
+      color: var(--silver-bright);
+      font-weight: 600;
+      padding: 8px 6px;
+      border: 1px solid var(--border-silver);
+      text-align: center;
+    }
+    table.gantt td {
+      border: 1px solid #232a38;
+      padding: 5px 6px;
+      vertical-align: middle;
+    }
+    .task-name {
+      cursor: pointer;
+      color: var(--silver-bright);
+      font-weight: 500;
+      line-height: 1.35;
+    }
+    .task-name:hover { color: #fca5a5; text-decoration: underline; }
+    .task-note { font-size: 0.72rem; color: var(--silver-muted); margin-top: 2px; }
+    .station-pill {
+      display: inline-block;
+      font-size: 0.68rem;
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+      margin-bottom: 3px;
+      background: rgba(148,163,184,0.16);
+      color: #cbd5e1;
+    }
+    .station-pill.oee { background: rgba(59,130,246,0.18); color: #93c5fd; }
+    .station-pill.motor { background: rgba(220,38,38,0.2); color: #fca5a5; }
+
+    .row-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 2px 5px;
+      border-radius: 3px;
+    }
+    .row-tag.pln { background: #334155; color: #e2e8f0; }
+    .row-tag.act { background: var(--crimson-dark); color: #fecaca; }
+
+    .cell-week {
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      width: 38px;
+      height: 22px;
+      transition: background 0.15s;
+    }
+    .cell-week:hover { background: rgba(255,255,255,0.06); }
+    .bar-pln {
+      background: linear-gradient(90deg, #64748b, #94a3b8);
+      color: #0f172a;
+      font-weight: 700;
+      border-radius: 3px;
+      font-size: 0.72rem;
+    }
+    .bar-act {
+      background: linear-gradient(90deg, #b91c1c, #ef4444);
+      color: #fff;
+      font-weight: 700;
+      border-radius: 3px;
+      font-size: 0.72rem;
+      box-shadow: 0 0 8px rgba(239,68,68,0.45);
+    }
+
+    /* PM Log Table */
+    .log-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      background: var(--bg-panel-alt);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-silver);
+      margin-bottom: 14px;
+    }
+    .log-form input, .log-form select {
+      background: #0d1016;
+      border: 1px solid var(--border-silver);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.8rem;
+      padding: 7px 10px;
+      border-radius: 5px;
+      width: 100%;
+    }
+    table.log-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    table.log-table th, table.log-table td {
+      border: 1px solid var(--border-silver);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    table.log-table th { background: #181e29; }
+    .status-ok { color: #34d399; font-weight: 600; }
+    .status-ng { color: #f87171; font-weight: 600; }
+    .status-fix { color: #fbbf24; font-weight: 600; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--crimson);
+      border-radius: 10px;
+      max-width: 500px;
+      width: 100%;
+      padding: 20px;
+    }
+    .modal-box h3 { margin-bottom: 10px; font-size: 1rem; color: #fff; }
+    .modal-box textarea {
+      width: 100%;
+      height: 90px;
+      background: #0d1016;
+      border: 1px solid var(--border-silver);
+      color: #fff;
+      font-family: inherit;
+      padding: 10px;
+      border-radius: 6px;
+      margin: 10px 0 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <button class="btn btn-red tv-exit-btn" onclick="toggleTVMode()">ออกจากโหมดจอ TV</button>
+
+  <header class="header-card">
+    <div>
+      <div class="badge-row">
+        <span class="badge-red">SMART FACTORY TESTBED</span>
+        <span class="badge-silver">ระยะเวลา 90 วัน </span>
+        <span class="badge-silver" id="liveClock">--:--:--</span>
+      </div>
+      <h1 class="header-title">EXECUTIVE DASHBOARD — <span>แผนการตรวจสอบและบำรุงรักษาระบบ TESTBED </span></h1>
+      <p class="header-sub">การจ้างเหมาบำรุงรักษาเครื่องมือ อุปกรณ์ และระบบ Testbed ของ <strong>Station iSmart OEE</strong> และ <strong>Station iSmart Motor</strong></p>
+    </div>
+
+    <div class="toolbar hide-in-tv">
+      <button class="btn" id="btnEditPln" onclick="toggleEditPln()">โหมดแก้แผน PLN: ปิด</button>
+      <button class="btn" onclick="exportData()">Export</button>
+      <label class="btn" style="cursor:pointer;">
+        Import <input type="file" accept=".json" style="display:none" onchange="importData(event)">
+      </label>
+      <button class="btn" onclick="resetDefault()">รีเซ็ต</button>
+      <button class="btn btn-red" onclick="toggleTVMode()">โหมดโชว์จอ TV</button>
+    </div>
+  </header>
+
+  <div class="dashboard-grid">
+    <!-- Left Column -->
+    <div style="display:flex; flex-direction:column; gap:18px;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">ความคืบหน้าภาพรวม</span>
+          <span class="tag-live">LIVE KPI</span>
+        </div>
+        <div class="gauge-wrap">
+          <canvas id="overallGauge"></canvas>
+          <div class="gauge-center">
+            <div class="gauge-val" id="overallPctText">0%</div>
+            <div class="gauge-lbl">OVERALL</div>
+          </div>
+        </div>
+        <div class="kpi-mini-grid">
+          <div class="kpi-box">
+            <div class="num" id="kpiTotalPln">0</div>
+            <div class="lbl">แผนรวม (Task-Weeks)</div>
+          </div>
+          <div class="kpi-box">
+            <div class="num red" id="kpiTotalAct">0</div>
+            <div class="lbl">ทำจริง (Task-Weeks)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">สถานะแยกตามสถานี / ขอบเขตงาน</span>
+        </div>
+        <div id="stationProgressList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">ปริมาณรายสัปดาห์ (W1–W13)</span>
+        </div>
+        <div style="height:190px;">
+          <canvas id="weeklyChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="card">
+      <div class="tab-bar hide-in-tv">
+        <button class="tab-btn active" id="tabBtnGantt" onclick="switchTab('gantt')">ตารางแผนงาน (Interactive Gantt)</button>
+        <button class="tab-btn" id="tabBtnLog" onclick="switchTab('log')">บันทึกการตรวจสอบ (PM Log — TOR ข้อ 12)</button>
+      </div>
+
+      <!-- Tab 1: Gantt -->
+      <div id="tabGantt">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; font-size:0.78rem; color:var(--silver-muted);">
+          <div>
+            <span style="display:inline-block;width:12px;height:12px;background:#94a3b8;border-radius:2px;vertical-align:middle;margin-right:4px;"></span> <strong>PLN</strong> = แผนการดำเนินงาน &nbsp;&nbsp;
+            <span style="display:inline-block;width:12px;height:12px;background:#ef4444;border-radius:2px;vertical-align:middle;margin-right:4px;"></span> <strong>ACT</strong> = ผลการดำเนินงานจริง (คลิกช่องสัปดาห์เพื่อติ๊กอัปเดต)
+          </div>
+          <div class="hide-in-tv">* คลิกชื่อกิจกรรมเพื่อแก้ไขหมายเหตุ</div>
+        </div>
+        <div class="table-wrap">
+          <table class="gantt" id="ganttTable"></table>
+        </div>
+      </div>
+
+      <!-- Tab 2: PM Log -->
+      <div id="tabLog" style="display:none;">
+        <div class="log-form hide-in-tv">
+          <input type="date" id="logDate">
+          <select id="logWeek">
+            <option value="W1">W1 (1 ต.ค.)</option><option value="W2">W2 (8 ต.ค.)</option>
+            <option value="W3">W3 (15 ต.ค.)</option><option value="W4">W4 (22 ต.ค.)</option>
+            <option value="W5">W5 (29 ต.ค.)</option><option value="W6">W6 (5 พ.ย.)</option>
+            <option value="W7">W7 (12 พ.ย.)</option><option value="W8" selected>W8 (19 พ.ย.)</option>
+            <option value="W9">W9 (26 พ.ย.)</option><option value="W10">W10 (3 ธ.ค.)</option>
+            <option value="W11">W11 (10 ธ.ค.)</option><option value="W12">W12 (17 ธ.ค.)</option>
+            <option value="W13">W13 (24 ธ.ค.)</option>
+          </select>
+          <select id="logStation">
+            <option value="Station iSmart OEE">Station iSmart OEE</option>
+            <option value="Station iSmart Motor">Station iSmart Motor</option>
+            <option value="ทั้ง 2 สถานี">ทั้ง 2 สถานี</option>
+          </select>
+          <input type="text" id="logItem" placeholder="รายการตรวจสอบ / บำรุงรักษา">
+          <input type="text" id="logIssue" placeholder="ปัญหา / สาเหตุที่พบ (ถ้ามี)">
+          <input type="text" id="logAction" placeholder="วิธีการแก้ไข / ผลดำเนินการ">
+          <select id="logResult">
+            <option value="ผ่าน (OK)">ผ่าน (OK)</option>
+            <option value="แก้ไขแล้ว">แก้ไขแล้ว</option>
+            <option value="พบข้อขัดข้อง (NG)">พบข้อขัดข้อง (NG)</option>
+          </select>
+          <button class="btn btn-red" onclick="addLog()">+ บันทึกรายการ</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>วันที่</th>
+                <th>สัปดาห์</th>
+                <th>สถานี</th>
+                <th>รายการตรวจสอบ</th>
+                <th>ปัญหา / สาเหตุ</th>
+                <th>วิธีแก้ไข</th>
+                <th>ผลการทดสอบ</th>
+                <th class="hide-in-tv">ลบ</th>
+              </tr>
+            </thead>
+            <tbody id="logTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal แก้ไขหมายเหตุ -->
+  <div class="modal-backdrop" id="noteModal">
+    <div class="modal-box">
+      <h3 id="modalTaskTitle">แก้ไขหมายเหตุ</h3>
+      <textarea id="modalNoteInput" placeholder="ระบุรายละเอียดเพิ่มเติมหรือหมายเหตุการดำเนินงาน..."></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="closeModal()">ยกเลิก</button>
+        <button class="btn btn-red" onclick="saveNote()">บันทึกหมายเหตุ</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = 'testbed_pm_plan_90d_v1';
+const WEEKS = [
+  { w: 'W1', d: '1 ต.ค.' }, { w: 'W2', d: '8 ต.ค.' }, { w: 'W3', d: '15 ต.ค.' },
+  { w: 'W4', d: '22 ต.ค.' }, { w: 'W5', d: '29 ต.ค.' }, { w: 'W6', d: '5 พ.ย.' },
+  { w: 'W7', d: '12 พ.ย.' }, { w: 'W8', d: '19 พ.ย.' }, { w: 'W9', d: '26 พ.ย.' },
+  { w: 'W10', d: '3 ธ.ค.' }, { w: 'W11', d: '10 ธ.ค.' }, { w: 'W12', d: '17 ธ.ค.' },
+  { w: 'W13', d: '24 ธ.ค.' }
+];
+
+const DEFAULT_STATE = {
+  tasks: [
+    { id: 1, station: 'ทั้ง 2 สถานี', desc: '1. ศึกษาขอบเขตงานและรวบรวมข้อมูลอุปกรณ์ ระบบ และเอกสารที่เกี่ยวข้องของทั้ง 2 สถานี', pln: [1,2], act: [1,2], note: 'ดำเนินการในช่วงเริ่มต้น' },
+    { id: 2, station: 'ทั้ง 2 สถานี', desc: '2. จัดทำแผนการตรวจสอบและบำรุงรักษา Station iSmart OEE และ Station iSmart Motor', pln: [1,2], act: [1,2], note: 'จัดทำแผนภายในช่วงต้นโครงการ' },
+    { id: 3, station: 'Station iSmart OEE', desc: '3. ตรวจสอบสภาพทั่วไปและบำรุงรักษา Station iSmart OEE', pln: [2,3,4], act: [2,3,4], note: 'ตรวจสอบและบำรุงรักษาตามสภาพจริง' },
+    { id: 4, station: 'Station iSmart OEE', desc: '4. ตรวจสอบระบบรับ–ส่งและจัดเก็บข้อมูลของ Station iSmart OEE รวมถึงข้อมูล A, P, Q และ OEE', pln: [3,4,5], act: [2,3,4,5], note: 'ทวนสอบความถูกต้องค่า A, P, Q, OEE' },
+    { id: 5, station: 'Station iSmart OEE', desc: '5. ทดสอบโปรแกรมและ Dashboard ของ Station iSmart OEE พร้อมตรวจสอบและแก้ไขข้อผิดพลาดเบื้องต้น', pln: [4,5,6], act: [], note: 'ทดสอบการแสดงผล Real-time และฐานข้อมูล' },
+    { id: 6, station: 'Station iSmart Motor', desc: '6. ตรวจสอบสภาพทั่วไปและบำรุงรักษา Station iSmart Motor', pln: [5,6,7], act: [], note: 'ตรวจสอบอุปกรณ์และตำแหน่งติดตั้งเซนเซอร์' },
+    { id: 7, station: 'Station iSmart Motor', desc: '7. ทดสอบการรับข้อมูล การประมวลผล และการแสดงผล Dashboard ของ Station iSmart Motor', pln: [6,7,8], act: [], note: 'ทดสอบสัญญาณเซนเซอร์และการแสดงผลบน Dashboard' },
+    { id: 8, station: 'ทั้ง 2 สถานี', desc: '8. วิเคราะห์และแก้ไขข้อขัดข้องเบื้องต้นของอุปกรณ์ โปรแกรม และระบบสื่อสารของทั้ง 2 สถานี', pln: [7,8,9,10], act: [], note: 'ดำเนินการเมื่อพบข้อขัดข้อง' },
+    { id: 9, station: 'ทั้ง 2 สถานี', desc: '9. ทดสอบการทำงานของระบบภายหลังการตรวจสอบหรือแก้ไขทุกครั้ง', pln: [2,3,4,5,6,7,8,9,10,11,12,13], act: [], note: 'ดำเนินการต่อเนื่อง' },
+    { id: 10, station: 'ทั้ง 2 สถานี', desc: '10. ติดตามและตรวจสอบความพร้อมใช้งานของทั้ง 2 สถานี', pln: [2,3,4,5,6,7,8,9,10,11,12,13], act: [], note: 'ดำเนินการต่อเนื่องตลอด 90 วัน' },
+    { id: 11, station: 'ทั้ง 2 สถานี', desc: '11. ให้คำแนะนำแก่เจ้าหน้าที่เกี่ยวกับการเปิด–ปิดระบบ การตรวจสอบความพร้อม และการใช้งานเบื้องต้น', pln: [10,11,12], act: [], note: 'อบรมและถ่ายทอดการใช้งานแก่เจ้าหน้าที่' },
+    { id: 12, station: 'ทั้ง 2 สถานี', desc: '12. บันทึกประวัติการตรวจสอบ บำรุงรักษา ปัญหา สาเหตุ วิธีแก้ไข และผลการทดสอบ', pln: [1,2,3,4,5,6,7,8,9,10,11,12,13], act: [], note: 'จัดทำทุกครั้งที่ดำเนินงาน' },
+    { id: 13, station: 'ทั้ง 2 สถานี', desc: '13. จัดทำรายงานสรุปผลการดำเนินงาน พร้อมภาพก่อนและหลังดำเนินการ และข้อเสนอแนะ', pln: [12,13], act: [], note: 'ส่งมอบภายในระยะเวลาโครงการ' }
+  ],
+  logs: [
+    { date: '2026-10-05', week: 'W1', station: 'ทั้ง 2 สถานี', item: 'ศึกษาขอบเขตงาน TOR และรวบรวมเอกสารระบบ', issue: 'ไม่พบข้อขัดข้อง', action: 'จัดทำทะเบียนอุปกรณ์และผังเชื่อมต่อครบถ้วน', result: 'ผ่าน (OK)' },
+    { date: '2026-10-22', week: 'W4', station: 'Station iSmart OEE', item: 'ตรวจสอบสภาพทั่วไปและระบบจัดเก็บค่า A, P, Q, OEE', issue: 'ไม่พบข้อขัดข้อง', action: 'ทำความสะอาดตู้ควบคุมและตรวจเช็กจุดเชื่อมต่อสายสัญญาณ', result: 'ผ่าน (OK)' }
+  ]
+};
+
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+let editPlnMode = false;
+let editingTaskId = null;
+let gaugeChart = null;
+let weeklyChart = null;
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function toggleEditPln() {
+  editPlnMode = !editPlnMode;
+  const btn = document.getElementById('btnEditPln');
+  btn.textContent = editPlnMode ? 'โหมดแก้แผน PLN: เปิด' : 'โหมดแก้แผน PLN: ปิด';
+  btn.classList.toggle('btn-active', editPlnMode);
+}
+
+function toggleWeek(taskId, type, weekNum) {
+  if (type === 'pln' && !editPlnMode) return;
+  const task = state.tasks.find(t => t.id === taskId);
+  if (!task) return;
+  const arr = task[type];
+  const idx = arr.indexOf(weekNum);
+  if (idx >= 0) arr.splice(idx, 1);
+  else arr.push(weekNum);
+  arr.sort((a,b) => a - b);
+  saveState();
+  renderAll();
+}
+
+function openNoteModal(taskId) {
+  const task = state.tasks.find(t => t.id === taskId);
+  if (!task) return;
+  editingTaskId = taskId;
+  document.getElementById('modalTaskTitle').textContent = task.desc;
+  document.getElementById('modalNoteInput').value = task.note || '';
+  document.getElementById('noteModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('noteModal').classList.remove('open');
+}
+
+function saveNote() {
+  const task = state.tasks.find(t => t.id === editingTaskId);
+  if (task) {
+    task.note = document.getElementById('modalNoteInput').value;
+    saveState();
+    renderAll();
+  }
+  closeModal();
+}
+
+function switchTab(tab) {
+  document.getElementById('tabGantt').style.display = tab === 'gantt' ? 'block' : 'none';
+  document.getElementById('tabLog').style.display = tab === 'log' ? 'block' : 'none';
+  document.getElementById('tabBtnGantt').classList.toggle('active', tab === 'gantt');
+  document.getElementById('tabBtnLog').classList.toggle('active', tab === 'log');
+}
+
+function toggleTVMode() {
+  document.body.classList.toggle('tv-mode');
+}
+
+function addLog() {
+  const item = document.getElementById('logItem').value.trim();
+  if (!item) return alert('กรุณาระบุรายการตรวจสอบ');
+  state.logs.unshift({
+    date: document.getElementById('logDate').value || new Date().toISOString().slice(0,10),
+    week: document.getElementById('logWeek').value,
+    station: document.getElementById('logStation').value,
+    item,
+    issue: document.getElementById('logIssue').value.trim() || 'ไม่พบข้อขัดข้อง',
+    action: document.getElementById('logAction').value.trim() || '-',
+    result: document.getElementById('logResult').value
+  });
+  document.getElementById('logItem').value = '';
+  document.getElementById('logIssue').value = '';
+  document.getElementById('logAction').value = '';
+  saveState();
+  renderLogs();
+}
+
+function deleteLog(idx) {
+  state.logs.splice(idx, 1);
+  saveState();
+  renderLogs();
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `testbed-pm-plan-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (parsed.tasks) {
+        state = parsed;
+        saveState();
+        renderAll();
+        alert('นำเข้าข้อมูลสำเร็จ');
+      }
+    } catch { alert('ไฟล์ไม่ถูกต้อง'); }
+  };
+  reader.readAsText(file);
+}
+
+function resetDefault() {
+  if (!confirm('ต้องการรีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้นตาม TOR หรือไม่?')) return;
+  state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  saveState();
+  renderAll();
+}
+
+function renderGantt() {
+  const tbl = document.getElementById('ganttTable');
+  let html = `<thead><tr>
+    <th style="min-width:290px;text-align:left;padding-left:10px;">รายละเอียดการดำเนินงานตาม TOR</th>
+    <th style="width:46px;">ประเภท</th>
+    <th style="width:58px;">คืบหน้า</th>
+    ${WEEKS.map(w => `<th><div>${w.w}</div><div style="font-size:0.65rem;color:#94a3b8;font-weight:400;">${w.d}</div></th>`).join('')}
+  </tr></thead><tbody>`;
+
+  state.tasks.forEach(t => {
+    const pct = t.pln.length ? Math.min(100, Math.round((t.act.length / t.pln.length) * 100)) : 0;
+    const pillClass = t.station.includes('OEE') ? 'oee' : (t.station.includes('Motor') ? 'motor' : '');
+    html += `
+      <tr>
+        <td rowspan="2">
+          <span class="station-pill ${pillClass}">${t.station}</span>
+          <div class="task-name" onclick="openNoteModal(${t.id})">${t.desc}</div>
+          <div class="task-note">${t.note || ''}</div>
+        </td>
+        <td><div class="row-tag pln">PLN</div></td>
+        <td rowspan="2" style="text-align:center;font-weight:700;color:${pct>=100?'#34d399':(pct>0?'#fca5a5':'#94a3b8')};">${pct}%</td>
+        ${WEEKS.map((_, i) => {
+          const wNum = i + 1;
+          const active = t.pln.includes(wNum);
+          return `<td class="cell-week" onclick="toggleWeek(${t.id},'pln',${wNum})">${active ? '<div class="bar-pln">✓</div>' : ''}</td>`;
+        }).join('')}
+      </tr>
+      <tr>
+        <td><div class="row-tag act">ACT</div></td>
+        ${WEEKS.map((_, i) => {
+          const wNum = i + 1;
+          const active = t.act.includes(wNum);
+          return `<td class="cell-week" onclick="toggleWeek(${t.id},'act',${wNum})">${active ? '<div class="bar-act">✓</div>' : ''}</td>`;
+        }).join('')}
+      </tr>
+    `;
+  });
+  html += '</tbody>';
+  tbl.innerHTML = html;
+}
+
+function renderKPIs() {
+  let totalPln = 0, totalAct = 0, sumPct = 0;
+  state.tasks.forEach(t => {
+    totalPln += t.pln.length;
+    totalAct += t.act.length;
+    sumPct += t.pln.length ? Math.min(100, (t.act.length / t.pln.length) * 100) : 0;
+  });
+  const overall = (sumPct / state.tasks.length).toFixed(1);
+  document.getElementById('overallPctText').textContent = overall + '%';
+  document.getElementById('kpiTotalPln').textContent = totalPln;
+  document.getElementById('kpiTotalAct').textContent = totalAct;
+
+  // Gauge
+  const ctxG = document.getElementById('overallGauge').getContext('2d');
+  if (gaugeChart) gaugeChart.destroy();
+  gaugeChart = new Chart(ctxG, {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [overall, Math.max(0, 100 - overall)],
+        backgroundColor: ['#dc2626', '#1e2533'],
+        borderWidth: 0
+      }]
+    },
+    options: { cutout: '76%', plugins: { legend: { display: false }, tooltip: { enabled: false } }, animation: { duration: 400 } }
+  });
+
+  // Station Progress
+  const groups = ['Station iSmart OEE', 'Station iSmart Motor', 'ทั้ง 2 สถานี'];
+  document.getElementById('stationProgressList').innerHTML = groups.map(g => {
+    const items = state.tasks.filter(t => t.station === g);
+    const p = items.reduce((s, t) => s + t.pln.length, 0);
+    const a = items.reduce((s, t) => s + t.act.length, 0);
+    const pct = p ? Math.min(100, Math.round((a / p) * 100)) : 0;
+    return `
+      <div class="station-item">
+        <div class="station-top"><span>${g}</span><strong>${pct}%</strong></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  // Weekly Chart
+  const plnPerW = WEEKS.map((_, i) => state.tasks.filter(t => t.pln.includes(i+1)).length);
+  const actPerW = WEEKS.map((_, i) => state.tasks.filter(t => t.act.includes(i+1)).length);
+  const ctxW = document.getElementById('weeklyChart').getContext('2d');
+  if (weeklyChart) weeklyChart.destroy();
+  weeklyChart = new Chart(ctxW, {
+    type: 'bar',
+    data: {
+      labels: WEEKS.map(w => w.w),
+      datasets: [
+        { label: 'PLN', data: plnPerW, backgroundColor: '#64748b', borderRadius: 3 },
+        { label: 'ACT', data: actPerW, backgroundColor: '#ef4444', borderRadius: 3 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 10 } } } },
+      scales: {
+        x: { ticks: { color: '#94a3b8', font: { size: 9 } }, grid: { display: false } },
+        y: { ticks: { color: '#94a3b8', stepSize: 2, font: { size: 9 } }, grid: { color: 'rgba(148,163,184,0.12)' } }
+      }
+    }
+  });
+}
+
+function renderLogs() {
+  const tbody = document.getElementById('logTableBody');
+  tbody.innerHTML = state.logs.map((l, i) => {
+    const cls = l.result.includes('OK') ? 'status-ok' : (l.result.includes('NG') ? 'status-ng' : 'status-fix');
+    return `<tr>
+      <td>${l.date}</td>
+      <td>${l.week}</td>
+      <td>${l.station}</td>
+      <td>${l.item}</td>
+      <td>${l.issue}</td>
+      <td>${l.action}</td>
+      <td class="${cls}">${l.result}</td>
+      <td class="hide-in-tv"><button class="btn" style="padding:2px 8px;" onclick="deleteLog(${i})">ลบ</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAll() {
+  renderGantt();
+  renderKPIs();
+  renderLogs();
+}
+
+setInterval(() => {
+  document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('th-TH');
+}, 1000);
+document.getElementById('logDate').value = new Date().toISOString().slice(0,10);
+renderAll();
+</script>
+</body>
+</html>
