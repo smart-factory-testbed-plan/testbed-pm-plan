@@ -497,6 +497,7 @@
 
 <script>
 const STORAGE_KEY = 'testbed_pm_plan_90d_v1';
+const API_URL = 'https://penguin-withdrawal-bond-heater.trycloudflare.com';
 const WEEKS = [
   { w: 'W1', d: '1 ต.ค.' }, { w: 'W2', d: '8 ต.ค.' }, { w: 'W3', d: '15 ต.ค.' },
   { w: 'W4', d: '22 ต.ค.' }, { w: 'W5', d: '29 ต.ค.' }, { w: 'W6', d: '5 พ.ย.' },
@@ -533,9 +534,37 @@ let editingTaskId = null;
 let gaugeChart = null;
 let weeklyChart = null;
 
-function saveState() {
+async function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    await fetch(`${API_URL}/api/pm-update`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state)
+    });
+  } catch (err) {
+    console.error('ส่งข้อมูลไป Node-RED ไม่สำเร็จ:', err);
+  }
 }
+
+async function syncFromServer() {
+  try {
+    const res = await fetch(`${API_URL}/api/pm-data`);
+    const data = await res.json();
+    if (data && data.tasks) {
+      state = data;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (typeof renderAll === 'function') renderAll();
+    } else if (Array.isArray(data) && data.length > 0 && data[0].tasks) {
+      state = data[0];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (typeof renderAll === 'function') renderAll();
+    }
+  } catch (err) {
+    console.error('ดึงข้อมูลจาก Node-RED ไม่สำเร็จ:', err);
+  }
+}
+window.addEventListener('DOMContentLoaded', syncFromServer);
 
 function toggleEditPln() {
   editPlnMode = !editPlnMode;
